@@ -1,0 +1,8 @@
+streamlit
+pydicom
+numpy
+matplotlib
+pillow
+google-generativeai
+groq
+reportlab
