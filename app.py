@@ -95,8 +95,23 @@ def normalize_dicom(pixel_array, window_center=None, window_width=None):
     return img
 
 
-def dicom_to_pil(ds):
-    """Convert DICOM dataset to PIL Image."""
+def get_frame_count(ds):
+    """Get the number of frames in a DICOM dataset."""
+    pixel_array = ds.pixel_array
+    pixel_array = np.squeeze(pixel_array)
+    
+    if len(pixel_array.shape) > 2:
+        return pixel_array.shape[0]
+    return 1
+
+
+def dicom_to_pil(ds, frame_index=0):
+    """Convert DICOM dataset to PIL Image.
+    
+    Args:
+        ds: pydicom dataset
+        frame_index: which frame to extract (0-indexed) for multi-frame DICOMs
+    """
     # Get window parameters if available
     window_center = getattr(ds, 'WindowCenter', None)
     window_width = getattr(ds, 'WindowWidth', None)
@@ -118,9 +133,10 @@ def dicom_to_pil(ds):
     # Squeeze out any single-dimensional entries (e.g., (1, 1, 512) -> (512,))
     pixel_array = np.squeeze(pixel_array)
     
-    # If still 3D (multiple frames), take the first frame
+    # If still 3D (multiple frames), select the specified frame
     if len(pixel_array.shape) > 2:
-        pixel_array = pixel_array[0]
+        frame_index = min(frame_index, pixel_array.shape[0] - 1)
+        pixel_array = pixel_array[frame_index]
     
     # Normalize pixel array
     normalized = normalize_dicom(pixel_array, window_center, window_width)
@@ -512,12 +528,37 @@ def main():
         # Display image if we have data
         if ds is not None:
             try:
-                pil_image = dicom_to_pil(ds)
-                st.image(pil_image, caption=source, use_container_width=True)
+                # Check for multiple frames
+                frame_count = get_frame_count(ds)
+                
+                # Frame slider for multi-frame DICOMs
+                if frame_count > 1:
+                    st.info(f"📚 Multi-frame DICOM: {frame_count} frames detected")
+                    frame_index = st.slider(
+                        "Select Frame",
+                        min_value=1,
+                        max_value=frame_count,
+                        value=1,
+                        help=f"Browse through {frame_count} frames in this DICOM"
+                    ) - 1  # Convert to 0-indexed
+                else:
+                    frame_index = 0
+                
+                pil_image = dicom_to_pil(ds, frame_index)
+                
+                # Caption with frame info
+                if frame_count > 1:
+                    caption = f"{source} (Frame {frame_index + 1}/{frame_count})"
+                else:
+                    caption = source
+                    
+                st.image(pil_image, caption=caption, use_container_width=True)
                 
                 # Store in session state for report generation
                 st.session_state['current_image'] = pil_image
                 st.session_state['current_ds'] = ds
+                st.session_state['current_frame'] = frame_index
+                st.session_state['total_frames'] = frame_count
                 
                 # Display metadata
                 with st.expander("📊 DICOM Metadata"):
@@ -527,6 +568,7 @@ def main():
                         "Modality": getattr(ds, 'Modality', 'N/A'),
                         "Image Size": f"{ds.Rows} x {ds.Columns}",
                         "Bits Stored": getattr(ds, 'BitsStored', 'N/A'),
+                        "Total Frames": frame_count,
                     }
                     for key, value in metadata.items():
                         st.markdown(f"**{key}:** {value}")

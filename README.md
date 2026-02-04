@@ -2,6 +2,8 @@
 
 AI-powered DICOM medical image viewer with automated radiology report generation using **Google Gemini** or **Groq (Llama 4 Vision)**.
 
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Click_Here-success?style=for-the-badge)](https://tonmoysaipacs.streamlit.app/)
+
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![AI](https://img.shields.io/badge/AI_Powered-00D09C?style=for-the-badge&logo=google&logoColor=white)
